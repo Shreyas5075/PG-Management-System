@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { getBrowserSupabase } from '@/core/api/supabase/browserClient';
-import { createRepositories, type Repositories } from './container';
+import { publicEnv } from '@/core/api/supabase/env';
+import { createRepositories, createSeededFakeRepositories, type Repositories } from './container';
 
 const RepositoryContext = createContext<Repositories | null>(null);
 
@@ -10,16 +11,18 @@ interface RepositoryProviderProps {
   children: ReactNode;
   /**
    * Injected in tests and Storybook. Omitted in the app, where the provider
-   * builds the Supabase-backed set itself.
+   * resolves the driver from NEXT_PUBLIC_DATA_DRIVER (`fake` or `supabase`).
    */
   repositories?: Repositories;
 }
 
 export function RepositoryProvider({ children, repositories }: RepositoryProviderProps) {
-  const value = useMemo(
-    () => repositories ?? createRepositories(getBrowserSupabase()),
-    [repositories],
-  );
+  const value = useMemo(() => {
+    if (repositories) return repositories;
+    return publicEnv.NEXT_PUBLIC_DATA_DRIVER === 'fake'
+      ? createSeededFakeRepositories()
+      : createRepositories(getBrowserSupabase());
+  }, [repositories]);
 
   return <RepositoryContext.Provider value={value}>{children}</RepositoryContext.Provider>;
 }

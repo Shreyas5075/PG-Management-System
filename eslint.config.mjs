@@ -100,7 +100,7 @@ const DOMAIN_STATE_LITERALS = [
 ].join('|');
 
 export default defineConfig(
-  { ignores: ['.next/**', 'node_modules/**', 'coverage/**', 'playwright-report/**'] },
+  { ignores: ['.next/**', 'node_modules/**', 'coverage/**', 'playwright-report/**', 'supabase/functions/**'] },
 
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,

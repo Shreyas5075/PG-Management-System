@@ -1,18 +1,54 @@
 @import 'tailwindcss';
 
 /*
- * Design tokens land in Milestone 4, alongside the first real screens.
- * Choosing a palette and type scale now, with nothing to apply them to, would
- * be guessing. Only the accessibility floor is set here.
+ * SSSK-PG Design Tokens (Section 9)
+ * - Primary: Indigo (warm, trustworthy)
+ * - Accent: Marigold / Saffron
+ * - Semantic rule: Green is reserved STRICTLY for "bed is free" indicators.
  */
 
 @theme {
-  --font-sans: system-ui, sans-serif;
+  --font-sans:
+    'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
+
+  --color-primary: #3730a3;
+  --color-primary-hover: #312e81;
+  --color-primary-soft: #eef2ff;
+  --color-primary-border: #c7d2fe;
+
+  --color-accent: #d97706;
+  --color-accent-hover: #b45309;
+  --color-accent-soft: #fef3c7;
+  --color-accent-ink: #78350f;
+
+  --color-bed-free: #15803d;
+  --color-bed-free-soft: #dcfce7;
+  --color-bed-free-border: #86efac;
+
+  --color-surface: #faf8f5;
+  --color-surface-card: #ffffff;
+  --color-surface-muted: #f3f1ec;
+
+  --color-ink: #1e1b4b;
+  --color-ink-body: #334155;
+  --color-ink-muted: #64748b;
+  --color-border: #e2e8f0;
+
+  --color-danger: #be123c;
+  --color-danger-soft: #ffe4e6;
+  --color-danger-border: #fecdd3;
 }
 
 @layer base {
+  html {
+    background-color: var(--color-surface);
+    color: var(--color-ink-body);
+    font-family: var(--font-sans);
+  }
+
   :focus-visible {
-    outline: 2px solid currentColor;
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
 

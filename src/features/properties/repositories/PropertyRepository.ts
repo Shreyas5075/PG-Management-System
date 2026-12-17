@@ -1,5 +1,5 @@
 import type { Page } from '@/core/api/envelope';
-import type { Property, PropertySummary } from '../models/Property';
+import type { Amenity, Property, PropertyReview, PropertySummary } from '../models/Property';
 import type { PropertySearchQuery } from '../models/PropertySearch';
 
 /**
@@ -13,6 +13,9 @@ import type { PropertySearchQuery } from '../models/PropertySearch';
 export interface PropertyRepository {
   search(query: PropertySearchQuery, signal?: AbortSignal): Promise<Page<PropertySummary>>;
   getById(id: string, signal?: AbortSignal): Promise<Property>;
+  getBySlug(slug: string, signal?: AbortSignal): Promise<Property>;
+  listAmenities(signal?: AbortSignal): Promise<Amenity[]>;
+  listReviews(propertyId: string, signal?: AbortSignal): Promise<PropertyReview[]>;
   /** Owner-scoped list. RLS, not this method, is what enforces ownership. */
   listByOwner(ownerId: string, signal?: AbortSignal): Promise<PropertySummary[]>;
 }

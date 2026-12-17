@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import type { AppSupabaseClient } from '@/core/api/supabase/types';
 import { AppError, ErrorCode } from '@/core/errors';
 import { InMemoryPropertyRepository } from '@/features/properties/repositories/InMemoryPropertyRepository';
-import { createFakeRepositories } from './container';
+import { SupabasePropertyRepository } from '@/features/properties/repositories/SupabasePropertyRepository';
+import {
+  createFakeRepositories,
+  createRepositories,
+  createSeededFakeRepositories,
+} from './container';
 
 describe('createFakeRepositories', () => {
   it('provides a working default for every repository', async () => {
@@ -17,6 +23,18 @@ describe('createFakeRepositories', () => {
     const seeded = new InMemoryPropertyRepository();
     const repositories = createFakeRepositories({ properties: seeded });
     expect(repositories.properties).toBe(seeded);
+  });
+
+  it('provides seeded Pune and Mumbai PGs in createSeededFakeRepositories', async () => {
+    const repositories = createSeededFakeRepositories();
+    const page = await repositories.properties.search({ limit: 20 });
+    expect(page.items).toHaveLength(10);
+  });
+
+  it('wires SupabasePropertyRepository in createRepositories', () => {
+    const stub = {} as unknown as AppSupabaseClient;
+    const repositories = createRepositories(stub);
+    expect(repositories.properties).toBeInstanceOf(SupabasePropertyRepository);
   });
 });
 

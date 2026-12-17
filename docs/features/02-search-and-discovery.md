@@ -77,7 +77,7 @@ The empty state is worth real effort. Naming the guilty filter, usually rent or 
 
 A toggle, working down to 360px. List is the default. The map is a mode, not a squeezed panel. Selecting a pin scrolls the matching card into view, selecting a card highlights its pin.
 
-MapLibre is dynamically imported. It is a large library and it must not sit in the initial bundle for people who never open the map.
+The map component (`PropertyMapCanvas`) is dynamically imported with `next/dynamic` (`ssr: false`). For v1, it renders a self-contained interactive coordinate canvas (see ADR 0008) so offline and fake-driver environments work without external tile keys before wiring MapLibre vector tiles.
 
 ## Performance
 

@@ -1,8 +1,21 @@
-export default function HomePage() {
+import { Suspense, type ReactElement } from 'react';
+import { PropertyCardSkeleton } from '@/features/properties/views/PropertyCardSkeleton';
+import { PropertySearchScreen } from '@/features/properties/views/PropertySearchScreen';
+
+function SearchFallback(): ReactElement {
   return (
-    <main className="p-8">
-      <h1 className="text-2xl font-semibold">Shree Swami Samarth Krupa PG Services</h1>
-      <p className="mt-2 text-sm">Scaffold only. Search lands in Milestone 4.</p>
-    </main>
+    <div className="mx-auto max-w-7xl space-y-4 px-4 py-8 sm:px-6">
+      {Array.from({ length: 6 }, (_, index) => (
+        <PropertyCardSkeleton key={index} />
+      ))}
+    </div>
+  );
+}
+
+export default function HomePage(): ReactElement {
+  return (
+    <Suspense fallback={<SearchFallback />}>
+      <PropertySearchScreen />
+    </Suspense>
   );
 }

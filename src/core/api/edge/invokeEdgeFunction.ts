@@ -12,6 +12,7 @@ export interface InvokeOptions<TOut> {
   schema: z.ZodType<TOut>;
   /** Section 8: booking and payment creation must be replay-safe. */
   idempotencyKey?: string;
+  headers?: Record<string, string>;
   signal?: AbortSignal;
 }
 
@@ -40,6 +41,7 @@ export async function invokeEdgeFunction<TOut>(
       method: options.method ?? 'GET',
       headers: {
         'content-type': 'application/json',
+        ...options.headers,
         ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
         ...(options.idempotencyKey ? { 'idempotency-key': options.idempotencyKey } : {}),
       },

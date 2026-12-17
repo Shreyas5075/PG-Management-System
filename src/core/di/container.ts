@@ -1,6 +1,11 @@
 import type { AppSupabaseClient } from '@/core/api/supabase/types';
 import { InMemoryPropertyRepository } from '@/features/properties/repositories/InMemoryPropertyRepository';
 import type { PropertyRepository } from '@/features/properties/repositories/PropertyRepository';
+import {
+  SEED_AMENITIES,
+  SEED_PROPERTIES,
+  SEED_REVIEWS,
+} from '@/features/properties/repositories/seedProperties';
 import { SupabasePropertyRepository } from '@/features/properties/repositories/SupabasePropertyRepository';
 
 /**
@@ -34,6 +39,17 @@ export function createRepositories(supabase: AppSupabaseClient): Repositories {
 export function createFakeRepositories(overrides: Partial<Repositories> = {}): Repositories {
   return {
     properties: new InMemoryPropertyRepository(),
+    ...overrides,
+  };
+}
+
+/**
+ * Seeded fake wiring used when NEXT_PUBLIC_DATA_DRIVER=fake so the full UI runs
+ * locally or in demos without a running Postgres instance.
+ */
+export function createSeededFakeRepositories(overrides: Partial<Repositories> = {}): Repositories {
+  return {
+    properties: new InMemoryPropertyRepository(SEED_PROPERTIES, SEED_AMENITIES, SEED_REVIEWS),
     ...overrides,
   };
 }

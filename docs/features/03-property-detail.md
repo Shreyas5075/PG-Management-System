@@ -90,7 +90,7 @@ Signed URL minting happens server side during render.
 
 | What happened | Code | What the user sees |
 |---------------|------|--------------------|
-| Property missing or not active | `NOT_FOUND` | 404 with a search link, not a bare error |
+| Property missing or not active | `NOT_FOUND` | HTTP 404 with branded not-found view (`src/app/not-found.tsx`) and a search link |
 | Signed URL expired mid session | `UNKNOWN` | Silent refetch of a fresh URL. The user sees nothing |
 | Reviews fail | `TIMEOUT` or `UNKNOWN` | The section shows an error. The rest of the page is unaffected |
 
