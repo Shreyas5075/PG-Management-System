@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+
+      # Ordered cheapest-first so a formatting slip fails in seconds.
+      - run: npm run format:check
+      - run: npm run typecheck
+
+      # The import-boundary rules live here. A View importing the Supabase
+      # client fails this step, which is Section 13's first acceptance criterion.
+      - run: npm run lint
+
+      - run: npm run test -- --coverage
+
+  # Enabled in Milestone 2, once migrations and pgTAP tests exist.
+  # database:
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: supabase/setup-cli@v1
+  #     - run: supabase db start
+  #     - run: supabase test db

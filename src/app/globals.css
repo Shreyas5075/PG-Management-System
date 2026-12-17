@@ -1,0 +1,29 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens land in Milestone 4, alongside the first real screens.
+ * Choosing a palette and type scale now, with nothing to apply them to, would
+ * be guessing. Only the accessibility floor is set here.
+ */
+
+@theme {
+  --font-sans: system-ui, sans-serif;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
