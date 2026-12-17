@@ -66,6 +66,29 @@ function relevanceScore(property: Property, queryText?: string): number {
   return score;
 }
 
+function toSummary(property: Property, distanceMeters: number | null = null): PropertySummary {
+  return {
+    id: property.id,
+    slug: property.slug,
+    branchLabel: property.branchLabel,
+    isFlagship: property.isFlagship,
+    title: property.title,
+    city: property.city,
+    locality: property.locality,
+    genderPolicy: property.genderPolicy,
+    location: property.location,
+    startingRent: property.startingRent,
+    availableBeds: property.availableBeds,
+    totalBeds: property.totalBeds,
+    coverImagePath: property.coverImagePath,
+    coverImageUrl: property.coverImageUrl,
+    amenityCodes: property.amenityCodes,
+    averageRating: property.averageRating,
+    reviewCount: property.reviewCount,
+    distanceMeters,
+  };
+}
+
 /**
  * In-memory twin of SupabasePropertyRepository. Lives in src/ so ViewModel tests,
  * NEXT_PUBLIC_DATA_DRIVER=fake dev mode, and CI stay contract-locked.
@@ -282,26 +305,26 @@ export class InMemoryPropertyRepository implements PropertyRepository {
       }
     }
 
-    const items: PropertySummary[] = window.map(({ property, distanceMeters }) => ({
-      id: property.id,
-      slug: property.slug,
-      title: property.title,
-      city: property.city,
-      locality: property.locality,
-      genderPolicy: property.genderPolicy,
-      location: property.location,
-      startingRent: property.startingRent,
-      availableBeds: property.availableBeds,
-      totalBeds: property.totalBeds,
-      coverImagePath: property.coverImagePath,
-      coverImageUrl: property.coverImageUrl,
-      amenityCodes: property.amenityCodes,
-      averageRating: property.averageRating,
-      reviewCount: property.reviewCount,
-      distanceMeters,
-    }));
+    const items: PropertySummary[] = window.map(({ property, distanceMeters }) =>
+      toSummary(property, distanceMeters),
+    );
 
     return Promise.resolve({ items, nextCursor, hasMore });
+  }
+
+  listBranches(signal?: AbortSignal): Promise<PropertySummary[]> {
+    if (signal?.aborted) {
+      return Promise.reject(new AppError(ErrorCode.TIMEOUT, { message: 'Request aborted' }));
+    }
+    return Promise.resolve(
+      this.properties
+        .filter((property) => property.status === 'active')
+        .sort((a, b) => {
+          if (a.isFlagship !== b.isFlagship) return a.isFlagship ? -1 : 1;
+          return a.createdAt.localeCompare(b.createdAt);
+        })
+        .map((property) => toSummary(property, null)),
+    );
   }
 
   getById(id: string, signal?: AbortSignal): Promise<Property> {

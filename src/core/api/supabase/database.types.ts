@@ -74,6 +74,9 @@ export interface Database {
           cover_image_path: string | null;
           rating_avg: number | null;
           rating_count: number;
+          branch_label: string;
+          is_flagship: boolean;
+          nearby_landmarks: Json;
           created_at: string;
           updated_at: string;
         };
@@ -105,6 +108,9 @@ export interface Database {
           cover_image_path?: string | null;
           rating_avg?: number | null;
           rating_count?: number;
+          branch_label?: string;
+          is_flagship?: boolean;
+          nearby_landmarks?: Json;
           created_at?: string;
           updated_at?: string;
         };
@@ -136,6 +142,9 @@ export interface Database {
           cover_image_path?: string | null;
           rating_avg?: number | null;
           rating_count?: number;
+          branch_label?: string;
+          is_flagship?: boolean;
+          nearby_landmarks?: Json;
           created_at?: string;
           updated_at?: string;
         };
@@ -153,6 +162,7 @@ export interface Database {
         Row: {
           id: string;
           property_id: string;
+          room_number: string;
           room_type: RoomTypeEnum;
           monthly_rent: number;
           security_deposit: number;
@@ -167,6 +177,7 @@ export interface Database {
         Insert: {
           id?: string;
           property_id: string;
+          room_number?: string;
           room_type: RoomTypeEnum;
           monthly_rent: number;
           security_deposit: number;
@@ -181,6 +192,7 @@ export interface Database {
         Update: {
           id?: string;
           property_id?: string;
+          room_number?: string;
           room_type?: RoomTypeEnum;
           monthly_rent?: number;
           security_deposit?: number;
@@ -195,6 +207,82 @@ export interface Database {
         Relationships: [
           {
             foreignKeyName: 'rooms_property_id_fkey';
+            columns: ['property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      beds: {
+        Row: {
+          id: string;
+          room_id: string;
+          bed_label: string;
+          is_occupied: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          room_id: string;
+          bed_label: string;
+          is_occupied?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          room_id?: string;
+          bed_label?: string;
+          is_occupied?: boolean;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'beds_room_id_fkey';
+            columns: ['room_id'];
+            isOneToOne: false;
+            referencedRelation: 'rooms';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      property_services: {
+        Row: {
+          id: string;
+          property_id: string;
+          code: string;
+          category: 'meals' | 'connectivity' | 'housekeeping' | 'safety' | 'utilities';
+          title: string;
+          description: string;
+          timing: string | null;
+          included_in_rent: boolean;
+          sort_order: number;
+        };
+        Insert: {
+          id?: string;
+          property_id: string;
+          code: string;
+          category: 'meals' | 'connectivity' | 'housekeeping' | 'safety' | 'utilities';
+          title: string;
+          description?: string;
+          timing?: string | null;
+          included_in_rent?: boolean;
+          sort_order?: number;
+        };
+        Update: {
+          id?: string;
+          property_id?: string;
+          code?: string;
+          category?: 'meals' | 'connectivity' | 'housekeeping' | 'safety' | 'utilities';
+          title?: string;
+          description?: string;
+          timing?: string | null;
+          included_in_rent?: boolean;
+          sort_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'property_services_property_id_fkey';
             columns: ['property_id'];
             isOneToOne: false;
             referencedRelation: 'properties';

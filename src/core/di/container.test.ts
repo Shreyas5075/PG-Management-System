@@ -25,10 +25,10 @@ describe('createFakeRepositories', () => {
     expect(repositories.properties).toBe(seeded);
   });
 
-  it('provides seeded Pune and Mumbai PGs in createSeededFakeRepositories', async () => {
+  it('provides seeded SSSK-PG wings in createSeededFakeRepositories', async () => {
     const repositories = createSeededFakeRepositories();
     const page = await repositories.properties.search({ limit: 20 });
-    expect(page.items).toHaveLength(10);
+    expect(page.items).toHaveLength(3);
   });
 
   it('wires SupabasePropertyRepository in createRepositories', () => {

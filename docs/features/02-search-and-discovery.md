@@ -1,5 +1,7 @@
 # 02. Search and discovery
 
+> **Product Pivot Note (2026-12-17):** Confirmed by the product owner, the home page (`/`) serves the dedicated **Shree Swami Samarth Krupa PG Services** portal rather than a third-party marketplace. Visitors land directly on the flagship Balewadi High Street Boys Wing with live room-by-room bed availability, included PG services, rules, reviews, and an interactive wing switcher across operator-owned SSSK-PG wings (`PgPortalView` / `usePgPortalViewModel`).
+
 The page that decides whether the product works. Everything else is downstream of someone finding a room they like.
 
 ## Actors and trigger

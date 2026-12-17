@@ -3,10 +3,13 @@ import { formatDistance, formatRatingScore, formatRupees, formatShortDate } from
 import type {
   Amenity,
   GeoPoint,
+  NearbyLandmark,
+  PgServiceCategory,
   Property,
   PropertyReview,
   PropertySummary,
   Room,
+  RoomType,
 } from '../models/Property';
 import type { PropertySearchFilters } from '../models/PropertySearch';
 
@@ -42,12 +45,22 @@ export interface PropertyCardViewModel {
   extraAmenitiesCountLabel: string | null;
 }
 
+export interface BedSlotViewModel {
+  id: string;
+  bedLabel: string;
+  isFree: boolean;
+  statusLabel: string;
+}
+
 export interface RoomViewModel {
   id: string;
+  roomNumberLabel: string;
+  roomType: RoomType;
   roomTypeLabel: string;
   monthlyRentFormatted: string;
   depositFormatted: string;
   floorLabel: string;
+  hasAc: boolean;
   acLabel: string;
   bathLabel: string;
   availableBeds: number;
@@ -55,6 +68,30 @@ export interface RoomViewModel {
   hasAvailableBeds: boolean;
   bedAvailabilityLabel: string;
   bedPips: boolean[];
+  beds: BedSlotViewModel[];
+}
+
+export interface PgServiceViewModel {
+  code: string;
+  category: PgServiceCategory;
+  title: string;
+  description: string;
+  timing: string | null;
+  includedInRent: boolean;
+  billingBadgeLabel: string;
+}
+
+export interface BranchTabViewModel {
+  id: string;
+  slug: string;
+  branchLabel: string;
+  genderLabel: string;
+  isFlagship: boolean;
+  fromRentLabel: string;
+  availableBeds: number;
+  totalBeds: number;
+  hasAvailableBeds: boolean;
+  bedAvailabilityLabel: string;
 }
 
 export interface PropertyRuleViewModel {
@@ -67,6 +104,8 @@ export interface PropertyRuleViewModel {
 export interface PropertyDetailViewModel {
   id: string;
   slug: string;
+  branchLabel: string;
+  isFlagship: boolean;
   title: string;
   description: string;
   fullAddress: string;
@@ -88,6 +127,8 @@ export interface PropertyDetailViewModel {
   hasImages: boolean;
   rooms: RoomViewModel[];
   amenities: AmenityBadgeView[];
+  services: PgServiceViewModel[];
+  nearbyLandmarks: NearbyLandmark[];
   rules: PropertyRuleViewModel[];
   ownerCard: {
     fullName: string;
@@ -185,6 +226,8 @@ export function toPropertyCardViewModel(
 function toRoomViewModel(room: Room): RoomViewModel {
   return {
     id: room.id,
+    roomNumberLabel: t('portal.roomLabel', { number: room.roomNumber }),
+    roomType: room.roomType,
     roomTypeLabel: t(`property.roomTypes.${room.roomType}`),
     monthlyRentFormatted: formatRupees(room.monthlyRent),
     depositFormatted: formatRupees(room.securityDeposit),
@@ -192,6 +235,7 @@ function toRoomViewModel(room: Room): RoomViewModel {
       room.floor === null || room.floor === 0
         ? t('property.roomGroundFloor')
         : t('property.roomFloor', { floor: room.floor }),
+    hasAc: room.hasAc,
     acLabel: room.hasAc ? t('property.roomAc') : t('property.roomNonAc'),
     bathLabel: room.hasAttachedBathroom
       ? t('property.roomAttachedBath')
@@ -201,7 +245,31 @@ function toRoomViewModel(room: Room): RoomViewModel {
     hasAvailableBeds: room.availableBeds > 0,
     bedAvailabilityLabel: formatBedAvailabilityLabel(room.availableBeds),
     bedPips: buildBedPips(room.availableBeds, room.totalBeds),
+    beds: room.beds.map((bed) => ({
+      id: bed.id,
+      bedLabel: bed.bedLabel,
+      isFree: !bed.isOccupied,
+      statusLabel: bed.isOccupied ? t('portal.bedOccupied') : t('portal.bedFree'),
+    })),
   };
+}
+
+export function toBranchTabViewModels(branches: PropertySummary[]): BranchTabViewModel[] {
+  return branches.map((branch) => {
+    const startingRentFormatted = formatRupees(branch.startingRent);
+    return {
+      id: branch.id,
+      slug: branch.slug,
+      branchLabel: branch.branchLabel,
+      genderLabel: t(`property.gender.${branch.genderPolicy}`),
+      isFlagship: branch.isFlagship,
+      fromRentLabel: t('property.fromRent', { rent: startingRentFormatted }),
+      availableBeds: branch.availableBeds,
+      totalBeds: branch.totalBeds,
+      hasAvailableBeds: branch.availableBeds > 0,
+      bedAvailabilityLabel: formatBedAvailabilityLabel(branch.availableBeds),
+    };
+  });
 }
 
 export function toPropertyDetailViewModel(
@@ -272,6 +340,8 @@ export function toPropertyDetailViewModel(
   return {
     id: property.id,
     slug: property.slug,
+    branchLabel: property.branchLabel,
+    isFlagship: property.isFlagship,
     title: property.title,
     description: property.description,
     fullAddress: `${property.addressLine}, ${property.locality}, ${property.city}`,
@@ -310,6 +380,18 @@ export function toPropertyDetailViewModel(
         category: found?.category ?? 'essentials',
       };
     }),
+    services: property.services.map((svc) => ({
+      code: svc.code,
+      category: svc.category,
+      title: svc.title,
+      description: svc.description,
+      timing: svc.timing,
+      includedInRent: svc.includedInRent,
+      billingBadgeLabel: svc.includedInRent
+        ? t('portal.serviceIncluded')
+        : t('portal.serviceOptional'),
+    })),
+    nearbyLandmarks: property.nearbyLandmarks,
     rules,
     ownerCard: {
       fullName: property.ownerCard.fullName,

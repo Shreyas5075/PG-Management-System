@@ -28,12 +28,24 @@ export function SiteHeader(): ReactElement {
           </span>
         </Link>
 
-        <nav aria-label="Main navigation" className="flex items-center gap-2">
+        <nav aria-label="Main navigation" className="flex items-center gap-1 sm:gap-2">
           <Link
-            href="/"
-            className="text-ink hover:bg-primary-soft hover:text-primary inline-flex min-h-11 items-center rounded-xl px-3.5 text-sm font-semibold"
+            href="/#availability"
+            className="text-ink hover:bg-primary-soft hover:text-primary inline-flex min-h-11 items-center rounded-xl px-2.5 text-sm font-semibold sm:px-3.5"
           >
             {t('nav.browse')}
+          </Link>
+          <Link
+            href="/#services"
+            className="text-ink hover:bg-primary-soft hover:text-primary hidden min-h-11 items-center rounded-xl px-3.5 text-sm font-semibold sm:inline-flex"
+          >
+            {t('nav.services')}
+          </Link>
+          <Link
+            href="/#rules-reviews"
+            className="text-ink hover:bg-primary-soft hover:text-primary hidden min-h-11 items-center rounded-xl px-3.5 text-sm font-semibold md:inline-flex"
+          >
+            {t('nav.rulesAndReviews')}
           </Link>
           <button
             type="button"

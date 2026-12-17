@@ -8,11 +8,16 @@ function createSeededRepo(): InMemoryPropertyRepository {
 }
 
 describe('InMemoryPropertyRepository', () => {
-  it('excludes draft properties from public search and detail lookups', async () => {
+  it('excludes draft wings from public listBranches, search, and detail lookups', async () => {
     const repo = createSeededRepo();
 
+    const branches = await repo.listBranches();
+    expect(branches).toHaveLength(3);
+    expect(branches[0]?.slug).toBe('shree-swami-samarth-krupa-boys-pg-balewadi');
+    expect(branches[0]?.isFlagship).toBe(true);
+
     const page = await repo.search({ limit: 50 });
-    expect(page.items).toHaveLength(10);
+    expect(page.items).toHaveLength(3);
     expect(page.items.some((item) => item.slug === 'baner-link-road-new-boys-pg-draft')).toBe(
       false,
     );
@@ -20,6 +25,19 @@ describe('InMemoryPropertyRepository', () => {
     await expect(repo.getBySlug('baner-link-road-new-boys-pg-draft')).rejects.toSatisfy(
       (err: unknown) => AppError.is(err) && err.code === ErrorCode.NOT_FOUND,
     );
+  });
+
+  it('exposes individual beds, room numbers, and included PG services on detail lookups', async () => {
+    const repo = createSeededRepo();
+    const balewadi = await repo.getBySlug('shree-swami-samarth-krupa-boys-pg-balewadi');
+
+    expect(balewadi.rooms).toHaveLength(4);
+    expect(balewadi.availableBeds).toBe(5);
+    expect(balewadi.totalBeds).toBe(8);
+    expect(balewadi.rooms[0]?.roomNumber).toBe('101');
+    expect(balewadi.rooms[1]?.beds).toHaveLength(2);
+    expect(balewadi.services.length).toBeGreaterThanOrEqual(5);
+    expect(balewadi.nearbyLandmarks.length).toBeGreaterThanOrEqual(3);
   });
 
   it('filters by city, gender, rent bounds, roomTypes, and ANDed amenities', async () => {
@@ -41,22 +59,18 @@ describe('InMemoryPropertyRepository', () => {
   it('paginates with keyset cursors without duplicates or skips', async () => {
     const repo = createSeededRepo();
 
-    const page1 = await repo.search({ sort: 'rent_asc', limit: 4 });
-    expect(page1.items).toHaveLength(4);
+    const page1 = await repo.search({ sort: 'rent_asc', limit: 2 });
+    expect(page1.items).toHaveLength(2);
     expect(page1.hasMore).toBe(true);
     expect(page1.nextCursor).toBeTruthy();
 
-    const page2 = await repo.search({ sort: 'rent_asc', limit: 4, cursor: page1.nextCursor });
-    expect(page2.items).toHaveLength(4);
-    expect(page2.hasMore).toBe(true);
+    const page2 = await repo.search({ sort: 'rent_asc', limit: 2, cursor: page1.nextCursor });
+    expect(page2.items).toHaveLength(1);
+    expect(page2.hasMore).toBe(false);
+    expect(page2.nextCursor).toBeNull();
 
-    const page3 = await repo.search({ sort: 'rent_asc', limit: 4, cursor: page2.nextCursor });
-    expect(page3.items).toHaveLength(2);
-    expect(page3.hasMore).toBe(false);
-    expect(page3.nextCursor).toBeNull();
-
-    const allSlugs = [...page1.items, ...page2.items, ...page3.items].map((item) => item.slug);
-    expect(new Set(allSlugs).size).toBe(10);
+    const allSlugs = [...page1.items, ...page2.items].map((item) => item.slug);
+    expect(new Set(allSlugs).size).toBe(3);
   });
 
   it('sorts by distance and anchors origin in the cursor', async () => {
@@ -64,7 +78,7 @@ describe('InMemoryPropertyRepository', () => {
     const page1 = await repo.search({
       sort: 'distance',
       origin: { lat: 18.5754, lng: 73.7676, radiusKm: 25 },
-      limit: 3,
+      limit: 2,
     });
 
     expect(page1.items[0]?.slug).toBe('shree-swami-samarth-krupa-boys-pg-balewadi');
@@ -76,9 +90,9 @@ describe('InMemoryPropertyRepository', () => {
       sort: 'distance',
       origin: { lat: 19.0607, lng: 72.8295, radiusKm: 200 },
       cursor: page1.nextCursor,
-      limit: 3,
+      limit: 2,
     });
-    expect(page2.items).toHaveLength(3);
+    expect(page2.items).toHaveLength(1);
   });
 
   it('rejects malformed or sort-mismatched cursors with INVALID_CURSOR', async () => {
@@ -94,13 +108,13 @@ describe('InMemoryPropertyRepository', () => {
     );
   });
 
-  it('returns unrated property with null rating and empty reviews list', async () => {
+  it('returns unrated studio wing with null rating and empty reviews list', async () => {
     const repo = createSeededRepo();
-    const vimanNagar = await repo.getBySlug('viman-nagar-colive-studio-pg');
-    expect(vimanNagar.averageRating).toBeNull();
-    expect(vimanNagar.reviewCount).toBe(0);
+    const studioWing = await repo.getBySlug('shree-swami-samarth-krupa-studio-baner');
+    expect(studioWing.averageRating).toBeNull();
+    expect(studioWing.reviewCount).toBe(0);
 
-    const reviews = await repo.listReviews(vimanNagar.id);
+    const reviews = await repo.listReviews(studioWing.id);
     expect(reviews).toEqual([]);
   });
 

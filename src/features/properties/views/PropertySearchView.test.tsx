@@ -16,7 +16,7 @@ function makeBaseState(
     filters: {},
     items: [
       toPropertyCardViewModel(SEED_PROPERTIES[0]!, amenityMap),
-      toPropertyCardViewModel(SEED_PROPERTIES[4]!, amenityMap), // unrated Viman Nagar PG
+      toPropertyCardViewModel(SEED_PROPERTIES[2]!, amenityMap), // unrated Baner Studio Wing
     ],
     amenitiesCatalog: [{ code: 'wifi', label: 'High-speed Wi-Fi' }],
     viewMode: 'list',
@@ -96,10 +96,12 @@ describe('PropertySearchView', () => {
     render(<PropertySearchView vm={makeBaseState()} />);
 
     expect(
-      screen.getByRole('heading', { name: 'Shree Swami Samarth Krupa Boys PG' }),
+      screen.getByRole('heading', {
+        name: 'Shree Swami Samarth Krupa Boys PG — Balewadi High Street',
+      }),
     ).toBeInTheDocument();
     expect(screen.getAllByText('From ₹8,500').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('4 beds free')).toBeInTheDocument();
+    expect(screen.getByText('5 beds free')).toBeInTheDocument();
     expect(screen.getByText('Not rated yet')).toBeInTheDocument();
   });
 });

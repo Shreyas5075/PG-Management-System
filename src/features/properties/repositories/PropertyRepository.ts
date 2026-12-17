@@ -12,6 +12,7 @@ import type { PropertySearchQuery } from '../models/PropertySearch';
  */
 export interface PropertyRepository {
   search(query: PropertySearchQuery, signal?: AbortSignal): Promise<Page<PropertySummary>>;
+  listBranches(signal?: AbortSignal): Promise<PropertySummary[]>;
   getById(id: string, signal?: AbortSignal): Promise<Property>;
   getBySlug(slug: string, signal?: AbortSignal): Promise<Property>;
   listAmenities(signal?: AbortSignal): Promise<Amenity[]>;

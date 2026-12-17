@@ -67,6 +67,8 @@ export const propertySearchQuerySchema = propertySearchFiltersSchema.and(
 export const propertySummaryDtoSchema = z.object({
   id: z.string().uuid(),
   slug: z.string().min(1),
+  branch_label: z.string().min(1).optional(),
+  is_flagship: z.boolean().optional(),
   title: z.string().min(1),
   city: z.string().min(1),
   locality: z.string().min(1),

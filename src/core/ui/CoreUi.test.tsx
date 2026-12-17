@@ -14,9 +14,9 @@ describe('core UI primitives', () => {
     render(<SiteHeader />);
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    await user.click(screen.getByRole('button', { name: 'Resident Sign in' }));
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Google sign-in opens in the next milestone.',
+      'Google sign-in for residents & management opens in Feature 2.',
     );
   });
 

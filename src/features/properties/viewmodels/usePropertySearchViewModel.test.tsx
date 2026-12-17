@@ -37,7 +37,14 @@ describe('usePropertySearchViewModel', () => {
   });
 
   it('loads first page and appends next keyset page without duplicates', async () => {
-    const repo = new InMemoryPropertyRepository(SEED_PROPERTIES, SEED_AMENITIES, SEED_REVIEWS);
+    const template = SEED_PROPERTIES[0]!;
+    const manyWings = Array.from({ length: 8 }, (_, index) => ({
+      ...template,
+      id: `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa1${index}`,
+      slug: `sssk-wing-${index + 1}`,
+      createdAt: `2026-10-0${index + 1}T10:00:00.000Z`,
+    }));
+    const repo = new InMemoryPropertyRepository(manyWings, SEED_AMENITIES, SEED_REVIEWS);
     const { result } = renderHook(() => usePropertySearchViewModel(), {
       wrapper: makeWrapper(createFakeRepositories({ properties: repo })),
     });
@@ -54,7 +61,7 @@ describe('usePropertySearchViewModel', () => {
     });
 
     await waitFor(() => {
-      expect(result.current.items).toHaveLength(10);
+      expect(result.current.items).toHaveLength(8);
     });
 
     expect(result.current.hasMore).toBe(false);
@@ -112,12 +119,19 @@ describe('usePropertySearchViewModel', () => {
 
     await waitFor(() => {
       expect(result.current.isError).toBe(false);
-      expect(result.current.items).toHaveLength(6);
+      expect(result.current.items).toHaveLength(3);
     });
   });
 
   it('silently resets to page 1 on INVALID_CURSOR without showing an error', async () => {
-    const repo = new InMemoryPropertyRepository(SEED_PROPERTIES, SEED_AMENITIES, SEED_REVIEWS);
+    const template = SEED_PROPERTIES[0]!;
+    const manyWings = Array.from({ length: 8 }, (_, index) => ({
+      ...template,
+      id: `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa2${index}`,
+      slug: `sssk-wing-cursor-${index + 1}`,
+      createdAt: `2026-10-0${index + 1}T10:00:00.000Z`,
+    }));
+    const repo = new InMemoryPropertyRepository(manyWings, SEED_AMENITIES, SEED_REVIEWS);
     const searchSpy = vi.spyOn(repo, 'search');
     const firstPage = await repo.search({ limit: 6 });
 
@@ -164,10 +178,14 @@ describe('usePropertySearchViewModel', () => {
     });
 
     await waitFor(() => {
-      expect(result.current.items).toHaveLength(1);
+      expect(result.current.items).toHaveLength(2);
     });
 
-    expect(result.current.items[0]?.slug).toBe('shree-swami-samarth-krupa-boys-pg-balewadi');
+    expect(
+      result.current.items.some(
+        (item) => item.slug === 'shree-swami-samarth-krupa-boys-pg-balewadi',
+      ),
+    ).toBe(true);
     expect(searchSpy.mock.calls.length - initialCalls).toBe(1);
   });
 
@@ -209,7 +227,7 @@ describe('usePropertySearchViewModel', () => {
     });
 
     await waitFor(() => {
-      expect(result.current.items).toHaveLength(6);
+      expect(result.current.items).toHaveLength(3);
     });
   });
 });

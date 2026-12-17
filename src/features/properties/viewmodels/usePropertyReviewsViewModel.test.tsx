@@ -40,7 +40,7 @@ describe('usePropertyReviewsViewModel', () => {
   it('returns empty state for an unrated property', async () => {
     const repo = new InMemoryPropertyRepository(SEED_PROPERTIES, SEED_AMENITIES, SEED_REVIEWS);
     const { result } = renderHook(
-      () => usePropertyReviewsViewModel('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa05'),
+      () => usePropertyReviewsViewModel('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa03'),
       { wrapper: makeWrapper(createFakeRepositories({ properties: repo })) },
     );
 

@@ -11,14 +11,41 @@ export type GenderPolicy = 'male' | 'female' | 'coed';
 export type PropertyStatus = 'draft' | 'pending_review' | 'active' | 'suspended';
 export type RoomType = 'single' | 'double' | 'triple' | 'shared';
 
+export const SSSK_FLAGSHIP_SLUG = 'shree-swami-samarth-krupa-boys-pg-balewadi';
+
 export interface GeoPoint {
   lat: number;
   lng: number;
 }
 
+export interface BedSlot {
+  id: string;
+  roomId: string;
+  bedLabel: string;
+  isOccupied: boolean;
+}
+
+export type PgServiceCategory = 'meals' | 'connectivity' | 'housekeeping' | 'safety' | 'utilities';
+
+export interface PgServiceItem {
+  code: string;
+  category: PgServiceCategory;
+  title: string;
+  description: string;
+  timing: string | null;
+  includedInRent: boolean;
+}
+
+export interface NearbyLandmark {
+  name: string;
+  distanceText: string;
+  category: string;
+}
+
 export interface Room {
   id: string;
   propertyId: string;
+  roomNumber: string;
   roomType: RoomType;
   /** Rupees per month. */
   monthlyRent: number;
@@ -28,6 +55,7 @@ export interface Room {
   hasAc: boolean;
   hasAttachedBathroom: boolean;
   floor: number | null;
+  beds: BedSlot[];
 }
 
 export interface PropertyImage {
@@ -68,6 +96,8 @@ export interface PropertyReview {
 export interface PropertySummary {
   id: string;
   slug: string;
+  branchLabel: string;
+  isFlagship: boolean;
   title: string;
   city: string;
   locality: string;
@@ -95,6 +125,8 @@ export interface Property extends PropertySummary {
   ownerId: string;
   ownerCard: OwnerPublicCard;
   rules: PropertyRules;
+  services: PgServiceItem[];
+  nearbyLandmarks: NearbyLandmark[];
   rooms: Room[];
   images: PropertyImage[];
   createdAt: string;

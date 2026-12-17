@@ -6,7 +6,10 @@ import type { Page } from '@/core/api/envelope';
 import { AppError } from '@/core/errors';
 import type {
   Amenity,
+  BedSlot,
+  NearbyLandmark,
   OwnerPublicCard,
+  PgServiceItem,
   Property,
   PropertyImage,
   PropertyReview,
@@ -20,9 +23,17 @@ import {
 } from '../schemas/propertySearchSchema';
 import type { PropertyRepository } from './PropertyRepository';
 
+interface BedRow {
+  id: string;
+  room_id: string;
+  bed_label: string;
+  is_occupied: boolean;
+}
+
 interface RoomRow {
   id: string;
   property_id: string;
+  room_number?: string;
   room_type: Room['roomType'];
   monthly_rent: number;
   security_deposit: number;
@@ -31,6 +42,18 @@ interface RoomRow {
   has_ac: boolean;
   has_attached_bathroom: boolean;
   floor: number | null;
+  beds?: BedRow[];
+}
+
+interface ServiceRow {
+  id: string;
+  code: string;
+  category: PgServiceItem['category'];
+  title: string;
+  description: string;
+  timing: string | null;
+  included_in_rent: boolean;
+  sort_order: number;
 }
 
 interface ImageRow {
@@ -44,6 +67,9 @@ interface PropertyDetailRow {
   id: string;
   owner_id: string;
   slug: string;
+  branch_label?: string;
+  is_flagship?: boolean;
+  nearby_landmarks?: unknown;
   title: string;
   description: string;
   address_line: string;
@@ -71,12 +97,15 @@ interface PropertyDetailRow {
   updated_at: string;
   rooms: RoomRow[];
   property_images: ImageRow[];
+  property_services?: ServiceRow[];
 }
 
 function mapSummaryDto(dto: PropertySummaryDto): PropertySummary {
   return {
     id: dto.id,
     slug: dto.slug,
+    branchLabel: dto.branch_label ?? dto.locality,
+    isFlagship: dto.is_flagship ?? false,
     title: dto.title,
     city: dto.city,
     locality: dto.locality,
@@ -95,10 +124,38 @@ function mapSummaryDto(dto: PropertySummaryDto): PropertySummary {
   };
 }
 
-function mapRoomRow(row: RoomRow): Room {
+function mapBedsForRoom(row: RoomRow, roomNumber: string): BedSlot[] {
+  if (Array.isArray(row.beds) && row.beds.length > 0) {
+    return [...row.beds]
+      .sort((a, b) => a.bed_label.localeCompare(b.bed_label))
+      .map((bed) => ({
+        id: bed.id,
+        roomId: bed.room_id,
+        bedLabel: bed.bed_label,
+        isOccupied: bed.is_occupied,
+      }));
+  }
+
+  return Array.from({ length: row.total_beds }, (_, index) => {
+    const suffix = String.fromCharCode(65 + index);
+    return {
+      id: `${row.id}-bed-${index + 1}`,
+      roomId: row.id,
+      bedLabel: `${roomNumber || 'Bed'}-${suffix}`,
+      isOccupied: index >= row.available_beds,
+    };
+  });
+}
+
+function mapRoomRow(row: RoomRow, index: number): Room {
+  const roomNumber =
+    row.room_number && row.room_number.trim().length > 0
+      ? row.room_number.trim()
+      : String((row.floor ?? 1) * 100 + index + 1);
   return {
     id: row.id,
     propertyId: row.property_id,
+    roomNumber,
     roomType: row.room_type,
     monthlyRent: row.monthly_rent,
     securityDeposit: row.security_deposit,
@@ -107,7 +164,29 @@ function mapRoomRow(row: RoomRow): Room {
     hasAc: row.has_ac,
     hasAttachedBathroom: row.has_attached_bathroom,
     floor: row.floor,
+    beds: mapBedsForRoom(row, roomNumber),
   };
+}
+
+function parseNearbyLandmarks(raw: unknown): NearbyLandmark[] {
+  if (!Array.isArray(raw)) return [];
+  const items: NearbyLandmark[] = [];
+  for (const entry of raw) {
+    if (
+      typeof entry === 'object' &&
+      entry !== null &&
+      typeof (entry as Record<string, unknown>).name === 'string' &&
+      typeof (entry as Record<string, unknown>).distanceText === 'string'
+    ) {
+      const rec = entry as Record<string, unknown>;
+      items.push({
+        name: rec.name as string,
+        distanceText: rec.distanceText as string,
+        category: typeof rec.category === 'string' ? rec.category : 'landmark',
+      });
+    }
+  }
+  return items;
 }
 
 /**
@@ -156,6 +235,45 @@ export class SupabasePropertyRepository implements PropertyRepository {
       nextCursor: result.meta?.next_cursor ?? null,
       hasMore: Boolean(result.meta?.has_more),
     };
+  }
+
+  async listBranches(signal?: AbortSignal): Promise<PropertySummary[]> {
+    let builder = this.supabase
+      .from('properties')
+      .select(
+        'id, slug, branch_label, is_flagship, title, city, locality, gender_policy, lat, lng, starting_rent, available_beds, total_beds, cover_image_path, amenity_codes, rating_avg, rating_count',
+      )
+      .eq('status', 'active')
+      .order('is_flagship', { ascending: false })
+      .order('created_at', { ascending: true });
+
+    if (signal) {
+      builder = builder.abortSignal(signal);
+    }
+
+    const { data, error } = await builder;
+    if (error) throw mapSupabaseError(error);
+
+    return data.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      branchLabel: row.branch_label,
+      isFlagship: row.is_flagship,
+      title: row.title,
+      city: row.city,
+      locality: row.locality,
+      genderPolicy: row.gender_policy,
+      location: { lat: row.lat, lng: row.lng },
+      startingRent: row.starting_rent,
+      availableBeds: row.available_beds,
+      totalBeds: row.total_beds,
+      coverImagePath: row.cover_image_path,
+      coverImageUrl: row.cover_image_path?.startsWith('/') ? row.cover_image_path : null,
+      amenityCodes: row.amenity_codes,
+      averageRating: row.rating_avg,
+      reviewCount: row.rating_count,
+      distanceMeters: null,
+    }));
   }
 
   getById(id: string, signal?: AbortSignal): Promise<Property> {
@@ -216,7 +334,7 @@ export class SupabasePropertyRepository implements PropertyRepository {
     let builder = this.supabase
       .from('properties')
       .select(
-        'id, slug, title, city, locality, gender_policy, lat, lng, starting_rent, available_beds, total_beds, cover_image_path, amenity_codes, rating_avg, rating_count',
+        'id, slug, branch_label, is_flagship, title, city, locality, gender_policy, lat, lng, starting_rent, available_beds, total_beds, cover_image_path, amenity_codes, rating_avg, rating_count',
       )
       .eq('owner_id', ownerId)
       .order('updated_at', { ascending: false });
@@ -231,6 +349,8 @@ export class SupabasePropertyRepository implements PropertyRepository {
     return data.map((row) => ({
       id: row.id,
       slug: row.slug,
+      branchLabel: row.branch_label,
+      isFlagship: row.is_flagship,
       title: row.title,
       city: row.city,
       locality: row.locality,
@@ -256,7 +376,7 @@ export class SupabasePropertyRepository implements PropertyRepository {
     let builder = this.supabase
       .from('properties')
       .select(
-        'id, owner_id, slug, title, description, address_line, city, locality, pincode, gender_policy, lat, lng, status, gate_closing_time, visitors_allowed, smoking_allowed, alcohol_allowed, non_veg_allowed, notice_period_days, starting_rent, available_beds, total_beds, amenity_codes, cover_image_path, rating_avg, rating_count, created_at, updated_at, rooms(*), property_images(*)',
+        'id, owner_id, slug, branch_label, is_flagship, nearby_landmarks, title, description, address_line, city, locality, pincode, gender_policy, lat, lng, status, gate_closing_time, visitors_allowed, smoking_allowed, alcohol_allowed, non_veg_allowed, notice_period_days, starting_rent, available_beds, total_beds, amenity_codes, cover_image_path, rating_avg, rating_count, created_at, updated_at, rooms(*, beds(*)), property_images(*), property_services(*)',
       )
       .eq(column, value)
       .eq('status', 'active');
@@ -275,11 +395,26 @@ export class SupabasePropertyRepository implements PropertyRepository {
     const images = await this.resolveImages(row.property_images);
     const coverImage = images.find((img) => img.isCover) ?? images[0];
 
-    const rooms = [...row.rooms].sort((a, b) => a.monthly_rent - b.monthly_rent).map(mapRoomRow);
+    const rooms = [...row.rooms]
+      .sort((a, b) => a.monthly_rent - b.monthly_rent)
+      .map((room, index) => mapRoomRow(room, index));
+
+    const services: PgServiceItem[] = [...(row.property_services ?? [])]
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((svc) => ({
+        code: svc.code,
+        category: svc.category,
+        title: svc.title,
+        description: svc.description,
+        timing: svc.timing,
+        includedInRent: svc.included_in_rent,
+      }));
 
     return {
       id: row.id,
       slug: row.slug,
+      branchLabel: row.branch_label ?? row.locality,
+      isFlagship: row.is_flagship ?? false,
       title: row.title,
       description: row.description,
       addressLine: row.address_line,
@@ -310,6 +445,8 @@ export class SupabasePropertyRepository implements PropertyRepository {
         nonVegAllowed: row.non_veg_allowed,
         noticePeriodDays: row.notice_period_days,
       },
+      services,
+      nearbyLandmarks: parseNearbyLandmarks(row.nearby_landmarks),
       rooms,
       images,
       createdAt: row.created_at,

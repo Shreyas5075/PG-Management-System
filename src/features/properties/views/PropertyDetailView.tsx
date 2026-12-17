@@ -4,9 +4,11 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import type { ReactElement } from 'react';
 import { t } from '@/core/i18n';
-import { BedAvailabilityPips, SectionErrorBoundary, SkeletonBox } from '@/core/ui';
+import { SectionErrorBoundary, SkeletonBox } from '@/core/ui';
 import type { PropertyDetailViewModel } from '../viewmodels/presenters';
 import { usePropertyDetailActionsViewModel } from '../viewmodels/usePropertyDetailActionsViewModel';
+import { PgRoomAvailabilityBoard } from './PgRoomAvailabilityBoard';
+import { PgServicesGrid } from './PgServicesGrid';
 import { PropertyGallery } from './PropertyGallery';
 import { PropertyReviewsSection } from './PropertyReviewsSection';
 
@@ -24,12 +26,16 @@ interface PropertyDetailViewProps {
 
 export function PropertyDetailView({ detail }: PropertyDetailViewProps): ReactElement {
   const actions = usePropertyDetailActionsViewModel();
+  const roomsCountLabel =
+    detail.rooms.length === 1
+      ? t('portal.roomsCountSingle')
+      : t('portal.roomsCount', { count: detail.rooms.length });
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="mb-4">
         <Link
-          href="/"
+          href={`/?wing=${detail.slug}`}
           className="text-primary hover:bg-primary-soft inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold"
         >
           <span aria-hidden="true">←</span>
@@ -89,52 +95,15 @@ export function PropertyDetailView({ detail }: PropertyDetailViewProps): ReactEl
             </p>
           </section>
 
-          {/* Rooms & rent breakdown */}
-          <section aria-labelledby="rooms-heading" className="space-y-4">
-            <h2 id="rooms-heading" className="text-ink text-xl font-bold">
-              {t('property.sections.rooms')}
-            </h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {detail.rooms.map((room) => (
-                <article
-                  key={room.id}
-                  className="border-border bg-surface-card flex flex-col justify-between gap-4 rounded-2xl border p-5 shadow-sm"
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-ink text-base font-bold">{room.roomTypeLabel}</h3>
-                      <p className="text-primary text-lg font-extrabold">
-                        {room.monthlyRentFormatted}
-                        <span className="text-ink-muted text-xs font-normal">
-                          {t('property.perMonth')}
-                        </span>
-                      </p>
-                    </div>
-                    <p className="text-ink-muted text-xs font-medium">
-                      {t('property.roomDeposit', { amount: room.depositFormatted })} ·{' '}
-                      {room.floorLabel}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      <span className="border-border bg-surface text-ink-body rounded-md border px-2 py-0.5 text-xs font-medium">
-                        {room.acLabel}
-                      </span>
-                      <span className="border-border bg-surface text-ink-body rounded-md border px-2 py-0.5 text-xs font-medium">
-                        {room.bathLabel}
-                      </span>
-                    </div>
-                  </div>
+          <PgRoomAvailabilityBoard
+            rooms={detail.rooms}
+            roomsCountLabel={roomsCountLabel}
+            onRequestRoomBed={(label) => {
+              actions.triggerAction('book', label);
+            }}
+          />
 
-                  <div className="border-border border-t pt-3">
-                    <BedAvailabilityPips
-                      pips={room.bedPips}
-                      label={room.bedAvailabilityLabel}
-                      hasAvailableBeds={room.hasAvailableBeds}
-                    />
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
+          <PgServicesGrid services={detail.services} landmarks={detail.nearbyLandmarks} />
 
           {/* Amenities */}
           <section aria-labelledby="amenities-heading" className="space-y-4">
@@ -231,7 +200,7 @@ export function PropertyDetailView({ detail }: PropertyDetailViewProps): ReactEl
                 <button
                   type="button"
                   onClick={() => {
-                    actions.triggerAction('book');
+                    actions.triggerAction('book', detail.branchLabel);
                   }}
                   className="bg-primary text-surface-card hover:bg-primary-hover min-h-12 w-full rounded-xl px-4 text-sm font-bold shadow-sm"
                 >
@@ -240,7 +209,7 @@ export function PropertyDetailView({ detail }: PropertyDetailViewProps): ReactEl
                 <button
                   type="button"
                   onClick={() => {
-                    actions.triggerAction('enquire');
+                    actions.triggerAction('enquire', detail.branchLabel);
                   }}
                   className="border-primary-border bg-primary-soft text-primary hover:bg-primary hover:text-surface-card min-h-11 w-full rounded-xl border px-4 text-sm font-bold"
                 >
@@ -249,7 +218,7 @@ export function PropertyDetailView({ detail }: PropertyDetailViewProps): ReactEl
                 <button
                   type="button"
                   onClick={() => {
-                    actions.triggerAction('shortlist');
+                    actions.triggerAction('shortlist', detail.branchLabel);
                   }}
                   className="border-border bg-surface text-ink hover:border-accent hover:bg-accent-soft min-h-11 w-full rounded-xl border px-4 text-sm font-semibold"
                 >
@@ -294,9 +263,14 @@ export function PropertyDetailView({ detail }: PropertyDetailViewProps): ReactEl
           className="bg-ink/50 fixed inset-0 z-50 flex items-center justify-center p-4"
         >
           <div className="border-border bg-surface-card w-full max-w-md space-y-4 rounded-2xl border p-6 shadow-xl">
-            <h2 id="signin-prompt-title" className="text-ink text-lg font-bold">
-              {t('property.actions.signInRequiredTitle')}
-            </h2>
+            <div className="space-y-1">
+              {actions.promptTargetLabel ? (
+                <p className="text-accent-ink text-xs font-bold">{actions.promptTargetLabel}</p>
+              ) : null}
+              <h2 id="signin-prompt-title" className="text-ink text-lg font-bold">
+                {t('property.actions.signInRequiredTitle')}
+              </h2>
+            </div>
             <p className="text-ink-body text-sm">{t('property.actions.signInRequiredBody')}</p>
             <div className="flex justify-end">
               <button

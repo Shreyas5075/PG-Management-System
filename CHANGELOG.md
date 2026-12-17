@@ -2,6 +2,15 @@
 
 All notable changes to Shree Swami Samarth Krupa PG Services (SSSK-PG) will be documented in this file.
 
+## [feature-1-sssk-portal-pivot] - 2026-12-17
+
+### Changed
+- Pivoted the home portal (`/`) from a multi-owner marketplace to a dedicated **Shree Swami Samarth Krupa PG Services** experience centered on the Balewadi High Street flagship Boys Wing, with an interactive wing switcher (`Girls Wing · Balewadi Annex`, `Studio Wing · Baner Link Rd`) and zero third-party marketplace listings.
+- Added additive SQL migration (`supabase/migrations/202612170002_sssk_pg_beds_and_services.sql` + `.down.sql`) for `branch_label`, `is_flagship`, `nearby_landmarks`, `rooms.room_number`, `property_services` (RLS-enabled), and `sync_room_bed_counts()` trigger keeping `rooms.available_beds` / `total_beds` aligned with individual `beds` rows.
+- Added live **Room & Bed Availability Board** (`PgRoomAvailabilityBoard`) showing room numbers, sharing filters (`All`, `Free Beds Only`, `AC`, `Single`, `Double`, `Triple`), individual bed slot statuses (green strictly reserved for free beds), and per-room `Request Free Bed` triggers.
+- Added categorized **PG Services & Landmarks** (`PgServicesGrid`) detailing meal/tiffin schedules, fiber Wi-Fi, daily housekeeping, laundry/washing machine, RO water, biometric + CCTV security, power backup, parking, and nearby tech parks.
+- Replaced generic Pune/Mumbai multi-owner seed rows in `seedProperties.ts`, `supabase/seed.sql`, and `supabase/tests/0001_browse_rls_and_search.sql` with SSSK-PG wings and per-bed slots, plus unit tests in `usePgPortalViewModel.test.tsx` and `PgPortalView.test.tsx`.
+
 ## [feature-1-browse-pgs] - 2026-12-17
 
 ### Added
